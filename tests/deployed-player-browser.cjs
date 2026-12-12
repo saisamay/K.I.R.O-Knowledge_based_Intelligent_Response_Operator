@@ -314,6 +314,25 @@ async function run() {
         assert.ok(frame.horizontalOverflow<=2, 'game overflows sideways: '+JSON.stringify(frame));
         assert.ok(frame.stageHeight>=100 && frame.controlsBottom<=frame.viewport[1]+2, 'game controls clipped: '+JSON.stringify(frame));
         assert.ok(frame.minControlHeight>=44, 'game controls below touch target: '+JSON.stringify(frame));
+        if (process.env.KIRO_GAME_SURFACE_CHECK === '1' && ['chess','hidden-objects','2048','word-connect'].includes(id)) {
+          const measured=await board.evaluate((stage,id)=>{
+            const sel={chess:'.ch-board','hidden-objects':'.ho-viewport','2048':'.tf-board','word-connect':'.wc-wheel'}[id];
+            const rect=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)};
+            const field=stage.querySelector(sel),root=field.closest(".ch,.ho,.tf,.wc");
+            return {stage:rect(stage),surface:rect(root),field:rect(field),canvas:field.querySelector('canvas')?rect(field.querySelector('canvas')):null,
+              verticalOverflow:stage.scrollHeight-stage.clientHeight,artwork:getComputedStyle(root).backgroundImage!=='none'};
+          },id);
+          assert.equal(measured.artwork,true,'game background must actually be painted');
+          assert.equal(measured.surface[2], measured.stage[2], 'artwork must fill safe stage width');
+          assert.ok(measured.surface[3]>=measured.stage[3]-1, 'artwork leaves bottom black band');
+          const [, , w,h]=measured.field;
+          const ratio=id==='hidden-objects' ? .8 : 1;
+          assert.ok(Math.abs(w/h-ratio)<.015, 'playfield distorted: '+JSON.stringify(measured));
+          if(id==='hidden-objects'&&frame.viewport[0]>frame.viewport[1]){
+            assert.ok(measured.verticalOverflow<=8, 'short landscape clipped the Hidden Objects scene');
+          }
+          console.log('SURFACE '+id+' '+JSON.stringify(measured));
+        }
         progress.launches = 'PASS';
         await tap(player, 'Resume');
         await row.setup?.(board);

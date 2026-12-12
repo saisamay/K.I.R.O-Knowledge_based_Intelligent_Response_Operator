@@ -324,6 +324,58 @@ button.kiro-icon-button { display:inline-grid; place-items:center; width:var(--t
 #game-dialog[data-phase="playing"] :is(.playtop,#game-state,#game-mode,#game-action-notice,.kc-top,.kc-controls,.kc-status,#game-controls) { padding-inline:clamp(8px,3vw,16px); }
 #game-dialog .playtop #close-game { border:0; border-radius:999px; background:#151515; }
 #game-dialog .kiro-game-entry .kc-controls > button { min-height:44px; border-radius:999px; }
+/* Full-bleed, game-owned artwork; keep square/4:5 playfields undistorted.
+   Width and height are confined to the already inset-safe gameplay stage. */
+#game-dialog[data-phase="playing"] .kc-stage > :is(.ch,.ho,.tf,.wc) {
+  flex:none; width:100%; max-width:none; min-height:100%; border-radius:0;
+  align-content:center;
+}
+#game-dialog[data-phase="playing"] .kc-stage > .ch { grid-template-columns:minmax(0,440px); justify-content:center; }
+#game-dialog[data-phase="playing"] .kc-stage > .tf { grid-template-columns:minmax(0,400px); justify-content:center; }
+#game-dialog[data-phase="playing"] .kc-stage > .wc { grid-template-columns:minmax(0,490px); justify-content:center; }
+#game-dialog[data-phase="playing"] .kc-stage > .ho { grid-template-columns:minmax(0,520px); justify-content:center; }
+#game-dialog #stage .ho-viewport canvas { width:100%; height:100%; }
+@container game-stage (height >= 1px) {
+  #game-dialog[data-phase="playing"] .ho-viewport { width:min(100%,max(164px,calc(80cqh - 164px))); }
+}
+@media (orientation:portrait) and (max-height:680px) {
+  #game-dialog[data-phase="playing"] .kc-stage > .ho { gap:4px; padding:5px; }
+  #game-dialog[data-phase="playing"] .ho-chip img { width:20px; height:20px; }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #game-dialog[data-phase="playing"] .kc-stage > .ch {
+    grid-template-columns:minmax(0,min(58%,max(135px,calc(100cqh - 16px)))) minmax(0,350px);
+    padding:5px 8px;
+  }
+  #game-dialog[data-phase="playing"] .ch-board-wrap { padding:3px; }
+  #game-dialog[data-phase="playing"] .kc-stage > .tf {
+    grid-template-columns:minmax(0,min(45%,max(110px,calc(100cqh - 18px)))) minmax(0,350px);
+  }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  #game-dialog[data-phase="playing"] .kc-stage > .ho {
+    grid-template-columns:minmax(0,min(44%,max(135px,calc(80cqh - 14px)))) minmax(0,500px);
+    gap:4px 8px;
+  }
+  #game-dialog[data-phase="playing"] .ho-viewport {
+    grid-column:1; grid-row:1/4; width:100%; align-self:center;
+  }
+  #game-dialog[data-phase="playing"] :is(.ho-bar,.ho-targets,.ho-note) { grid-column:2; }
+  #game-dialog[data-phase="playing"] .ho-targets { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #game-dialog[data-phase="playing"] .ho-chip img { width:20px; height:20px; }
+  #game-dialog[data-phase="playing"] .kc-stage > .wc {
+    grid-template-columns:minmax(135px,min(37%,225px)) repeat(2,minmax(0,240px));
+    padding:5px 8px;
+  }
+  #game-dialog[data-phase="playing"] .wc-wheel { grid-area:1/1/5; width:min(100%,max(145px,calc(100cqh - 14px))); }
+  #game-dialog[data-phase="playing"] .wc-head { grid-area:1/2; }
+  #game-dialog[data-phase="playing"] .wc-preview { grid-area:1/3; }
+  #game-dialog[data-phase="playing"] .wc-words { grid-area:2/2/3/4; }
+  #game-dialog[data-phase="playing"] .wc-actions { grid-area:3/2/4/4; }
+  #game-dialog[data-phase="playing"] .wc-msg { grid-area:4/2; }
+  #game-dialog[data-phase="playing"] .wc-bonus { grid-area:4/3; }
+  #game-dialog[data-phase="playing"] .wc-win { grid-area:5/2/6/4; }
+}
 /* KIRO-011: deterministic local artwork; never presented as a gameplay screenshot. */
 .kiro-generated-cover { display:grid; place-content:center; justify-items:center; gap:8px; min-width:0; overflow:hidden; color:#fff; background:repeating-linear-gradient(135deg,transparent 0 20px,#ffffff0a 20px 21px),linear-gradient(145deg,var(--cover-tone),#15151e); }
 .kiro-cover-initial { font-size:clamp(26px,12vw,84px); font-weight:800; letter-spacing:-.06em; line-height:1; }

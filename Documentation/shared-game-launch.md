@@ -18,3 +18,9 @@ Publication is rechecked at each Play. The source cache keys on the game, active
 ## Acceptance remaining
 
 This increment does not unify the native isolated gameplay controls or all result layouts. Browser and handset tests are separate: confirm full-screen play, results and retry for all catalog titles and future creator games on Samsung before calling the shared player complete. A legacy game without a verifiable result may show only an in-game score; do not infer a verified score from the close event. Measure launch on the actual handset with cold and warm caches before making any speed claim.
+
+## Staging verification
+
+On a physical Samsung with build `3071e4c`, all 19 visible titles reached gameplay and responded to input. The 15 bundled games had a 0.817 s median from Play to playable (excluding the wait before pressing Start), in one pass. Both legacy creator titles reused their source on a second Play with zero new source requests; the catalog rechecked publication both times. This was a launch and first-input pass, not a full reward completion for every title.
+
+The follow-up layout patch checks that Chess, Hidden Objects, 2048 and Word Connect fill the stage width with undistorted fields. The packaged browser suite passed at 390×844, 320×568 and 840×390. Tight viewports allow vertical scrolling where needed to keep controls reachable.
