@@ -435,6 +435,7 @@
           if (height > 0 && width > 0) {
             stage.style.setProperty('--kiro-stage-px', height + 'px');
             stage.toggleAttribute('data-kiro-tall', height >= width);
+            stage.toggleAttribute('data-kiro-compact', height < 440);
           }
         });
         stageSizeObserver.observe(stage);

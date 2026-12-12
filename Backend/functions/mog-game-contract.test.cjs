@@ -9,7 +9,7 @@ test('MOG v2.1 contract retains creator intent and defines responsive isolated g
   const instruction = buildGameInstruction(prompt);
   assert.equal(CONTRACT_VERSION, '2.1.0');
   assert.ok(instruction.endsWith(prompt));
-  for (const phrase of ['9:16', '320×568', '412×915', '844×390', '44 CSS px', 'original procedural', 'deterministic simulation', 'practice-only', 'actual available viewport', 'touch-friendly', 'meaningful score or progress', 'in-memory state only', 'no persistent storage', 'wallet operations', '120000-byte', 'raw HTML']) {
+  for (const phrase of ['9:16', '320×568', '412×915', '844×390', '44 CSS px', 'one viewport-filling game root', 'grid-template-rows:auto minmax(0,1fr) auto', 'actual stage rectangle', 'original procedural', 'deterministic simulation', 'practice-only', 'actual available viewport', 'touch-friendly', 'meaningful score or progress', 'in-memory state only', 'no persistent storage', 'wallet operations', '120000-byte', 'raw HTML']) {
     assert.ok(instruction.includes(phrase), phrase);
   }
   assert.ok(!instruction.includes('simple procedural visuals'));

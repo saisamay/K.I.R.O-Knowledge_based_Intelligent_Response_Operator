@@ -231,6 +231,9 @@ async function run() {
     page.on('request', request => requests.push(new URL(request.url()).pathname));
     await page.route('**/scroll-firebase.js', route => route.fulfill({ contentType: 'application/javascript', body: mockAuth }));
     await page.addInitScript(() => {
+      // Speculative loads are covered in shared-game-launch-browser. The
+      // injected first-load failure below must be scoped to an explicit Play.
+      Object.defineProperty(navigator,'connection',{value:{saveData:true},configurable:true});
       localStorage.setItem('kiro:debug:player', '1');
       window.diagnosticPackets = [];
       window.previewPackets = [];
@@ -342,6 +345,31 @@ async function run() {
             assert.ok(measured.verticalOverflow<=8, 'short landscape clipped the Hidden Objects scene');
           }
           console.log('SURFACE '+id+' '+JSON.stringify(measured));
+        }
+        if(process.env.KIRO_MEASURED_GAME_FIT==='1'){
+        const fit=await board.evaluate((node,id)=>{
+          const spec={sudoku:['.sd','.sd-grid','.sd-actions'], 'tic-tac-toe':['.ttt','.ttt-board','.ttt-modes'],
+            'multiplication-master':['.mm','.mm-prompt','.mm-options'],'tower-stack':['.ts','.ts-wrap','.ts-controls'],
+            'block-puzzle':['.bp','.bp-board','.bp-tray'],'water-sort':['.ws','.ws-tubes','.ws-options'],
+            'match-three':['.mt','.mt-board','.mt-head'], snake:['.sn','.sn-wrap','.sn-pad'],
+            'bubble-shooter':['.bs','.bs-wrap','.bs-actions'],'connect-four':['.cf','.cf-board','.cf-ctrls'],
+            'color-flow':['.clf','.clf-board','.clf-tools']}[id];
+          if(!spec)return null;
+          const rect=e=>{const r=e?.getBoundingClientRect();return r&&[r.x,r.y,r.width,r.height].map(Math.round)};
+          const [root,board,ctrl]=spec.map(x=>node.querySelector(x));
+          return {stage:rect(node),surface:rect(root),board:rect(board),ctrl:rect(ctrl),overflow:node.scrollHeight-node.clientHeight,
+            tall:node.hasAttribute('data-kiro-tall')};
+        },id);
+        if(fit){
+          assert.equal(fit.surface[2],fit.stage[2],'game art does not use the safe stage width');
+          assert.ok(fit.surface[3]>=fit.stage[3]-1,'unpainted stage strip: '+JSON.stringify(fit));
+          assert.ok(fit.board[2]>100&&fit.board[3]>55,'untappable playfield: '+JSON.stringify(fit));
+          if(fit.stage[2]===411){
+            assert.equal(fit.tall,true,'Samsung-shaped stage must stack by measured fit');
+            if(fit.ctrl)assert.ok(fit.ctrl[1]+fit.ctrl[3]<=fit.stage[1]+fit.stage[3]+2, 'controls clipped at 411 wide: '+JSON.stringify(fit));
+          }
+          console.log('FIT',id,JSON.stringify(fit));
+        }
         }
         progress.launches = 'PASS';
         await tap(player, 'Resume');

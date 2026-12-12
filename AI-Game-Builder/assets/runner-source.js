@@ -25,13 +25,36 @@
     const start = document.getElementById('restart');
     const pause = document.getElementById('pause');
     const jump = document.getElementById('jump');
+    const bestScore = document.getElementById('best');
     const width = 600, height = 340, floor = 276, x = 112;
     const body = { y: floor - 30, dy: 0, jumps: 0 };
     let stage = 'ready', last = 0, elapsed = 0, nextSpawn = 0, points = 0, stride = 0;
-    let hurdles = [];
+    let hurdles = [], best = 0;
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let view = {scale: 1, left: 0, top: 0, width, height, dpr: 1}, dirty = true;
+
+    function resizeTrack() {
+      const measure = canvas.getBoundingClientRect?.();
+      if (!measure?.width || !measure.height) return;
+      const dpr = Math.min(2, Math.max(1, globalThis.devicePixelRatio || 1));
+      const pixelWidth = Math.max(1, Math.round(measure.width * dpr));
+      const pixelHeight = Math.max(1, Math.round(measure.height * dpr));
+      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      const scale = Math.min(pixelWidth / dpr / width, pixelHeight / dpr / height);
+      const logicalWidth = pixelWidth / dpr / scale, logicalHeight = pixelHeight / dpr / scale;
+      view = {scale, dpr, width: logicalWidth, height: logicalHeight,
+        left: (width - logicalWidth) / 2,
+        top: (height - logicalHeight) * .67};
+      dirty = true;
+    }
+    resizeTrack();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(resizeTrack).observe(canvas);
+    else if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('resize', resizeTrack);
 
     function setStage(value, message) {
       stage = value;
+      dirty = true;
       status.textContent = message;
       pause.disabled = stage !== 'running' && stage !== 'paused';
       jump.disabled = stage !== 'running';
@@ -79,28 +102,46 @@
           h.passed = true;
           points += 1;
           score.textContent = String(points);
+          if (points > best) {
+            best = points;
+            if (bestScore) bestScore.textContent = String(best);
+          }
         }
       }
       hurdles = hurdles.filter(h => h.x >= -50);
     }
     function paint() {
-      const gradient = g.createLinearGradient(0, 0, 0, floor);
+      const {scale,dpr,left,top} = view;
+      g.setTransform(scale*dpr, 0, 0, scale*dpr, -left*scale*dpr, -top*scale*dpr);
+      const gradient = g.createLinearGradient(0, top, 0, floor);
       gradient.addColorStop(0, theme.sky); gradient.addColorStop(1, theme.horizon);
-      g.fillStyle = gradient; g.fillRect(0, 0, width, height);
-      g.fillStyle = theme.player; g.globalAlpha = .34;
-      g.beginPath(); g.arc(476, 72, 27, 0, Math.PI * 2); g.fill();
+      g.fillStyle = gradient; g.fillRect(left, top, view.width, view.height);
+      g.fillStyle = theme.player;
+      for (let i = 0; i < 35; i++) {
+        const sx = left + view.width * ((i * 823 + 17) % 991) / 991;
+        const sy = top + (floor - top) * .7 * ((i * 719 + 71) % 983) / 983;
+        g.globalAlpha = i % 4 ? .28 : .56;
+        g.fillRect(sx, sy, i % 4 ? 2 : 4, i % 4 ? 2 : 4);
+      }
+      g.globalAlpha = .34;
+      g.beginPath(); g.arc(476, top + (floor - top) * .28, 36, 0, Math.PI * 2); g.fill();
       g.globalAlpha = 1;
       g.fillStyle = theme.hill;
-      for (let i = -1; i < 5; i++) {
-        const peak = i * 178 - Math.floor(stride * .19) % 178;
-        g.beginPath(); g.moveTo(peak - 85, floor); g.lineTo(peak, 120 + (i % 3) * 14);
-        g.lineTo(peak + 116, floor); g.closePath(); g.fill();
+      const slide = reduced ? 0 : Math.floor(stride * .19) % 178;
+      for (let i = Math.floor(left / 178) - 1; i < Math.ceil((left + view.width) / 178) + 2; i++) {
+        const peak = i * 178 - slide;
+        g.beginPath(); g.moveTo(peak - 125, floor); g.lineTo(peak, 112 + (i % 3) * 20);
+        g.lineTo(peak + 150, floor); g.closePath(); g.fill();
       }
-      g.fillStyle = theme.track; g.fillRect(0, floor, width, height - floor);
+      g.fillStyle = theme.track; g.fillRect(left, floor, view.width, top + view.height - floor);
       g.globalAlpha = .5; g.fillStyle = theme.player;
-      g.fillRect(0, floor, width, 2);
-      for (let i = -1; i < 11; i++) g.fillRect(i * 65 - Math.floor(stride) % 65, floor + 23, 32, 2);
+      g.fillRect(left, floor, view.width, 2);
+      for (let i = Math.floor(left / 65) - 1; i < Math.ceil((left + view.width) / 65) + 1; i++) {
+        g.fillRect(i * 65 - (reduced ? 0 : Math.floor(stride) % 65), floor + 23, 32, 2);
+      }
       g.globalAlpha = 1;
+      // Extra space is scenery, not a changed collision lane or spawn area.
+      g.save(); g.beginPath(); g.rect(0, 0, width, height); g.clip();
       g.fillStyle = theme.hazard;
       for (const h of hurdles) {
         g.beginPath(); g.moveTo(h.x, floor); g.lineTo(h.x + 7, h.y);
@@ -108,12 +149,13 @@
       }
       g.fillStyle = theme.player; g.fillRect(x, body.y, 25, 30);
       g.fillStyle = theme.track; g.fillRect(x + 15, body.y + 7, 6, 5);
+      g.restore();
     }
     function frame(now) {
       const dt = Math.min(.032, (now - (last || now)) / 1000);
       last = now;
-      if (stage === 'running') step(dt);
-      paint();
+      if (stage === 'running') { step(dt); dirty = true; }
+      if (dirty) { paint(); dirty = false; }
       requestAnimationFrame(frame);
     }
     start.addEventListener('click', restart);
@@ -136,16 +178,30 @@
 
   function style(theme) {
     return `:root{color-scheme:dark;--sky:${theme.sky};--hill:${theme.hill};--track:${theme.track};--light:${theme.player}}
-*{box-sizing:border-box}body{min-height:100vh;display:grid;place-items:center;margin:0;padding:1rem;background:var(--sky);color:#fff;font:inherit;font-family:system-ui,sans-serif}
-main{width:min(100%,620px);padding:clamp(.75rem,3vw,1.25rem);background:var(--track);border:1px solid var(--hill);border-radius:18px}
-h1{margin:.15rem 0 .5rem;font-size:clamp(1.8rem,7vw,2.7rem);line-height:1.05}
-p{margin:.65rem 0;line-height:1.4}.kicker{color:var(--light);font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation;background:var(--sky)}
-.controls{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.75rem}
-button{min-height:44px;padding:.5rem 1rem;border-radius:9px;border:1px solid var(--light);background:var(--sky);color:#fff;font:inherit;cursor:pointer}
-button:first-child{background:var(--light);color:var(--track);font-weight:750}
-button:disabled{opacity:.55;cursor:default}button:focus-visible,canvas:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.hud{font-variant-numeric:tabular-nums}#status{min-height:1.4em}`;
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--sky);color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+main{width:100%;height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:5px;padding:clamp(5px,1.8vw,12px);overflow:hidden;background:linear-gradient(150deg,var(--sky),var(--track))}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+h1{margin:0;font-size:clamp(17px,5vw,29px);line-height:1.04;letter-spacing:-.04em}
+.kicker{margin:0 0 2px;color:var(--light);font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.hud{display:flex;flex:none;gap:4px;text-align:center;font-variant-numeric:tabular-nums}
+.hud div{padding:4px 6px;min-width:37px;border-radius:7px;background:var(--track);border:1px solid var(--hill)}
+.hud small{display:block;font-size:8px;text-transform:uppercase;letter-spacing:.1em;color:var(--light)}
+.hud output{font-size:15px;font-weight:780}
+.stage{position:relative;min-width:0;min-height:0;background:var(--sky);border-radius:12px;overflow:hidden;border:1px solid var(--hill)}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;background:var(--sky)}
+#status{position:absolute;inset:auto 5px 5px;margin:0;padding:5px 8px;background:var(--track);border:1px solid var(--hill);border-radius:8px;color:#fff;text-align:center;font-size:clamp(11px,3.2vw,13px);pointer-events:none;overflow-wrap:anywhere}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{min-width:0;min-height:44px;padding:6px 2px;border-radius:9px;border:1px solid var(--light);background:var(--sky);color:#fff;font:700 14px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+button:first-child{background:var(--light);color:var(--track)}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media(orientation:landscape) and (max-height:520px){
+ main{grid-template-columns:minmax(0,1fr) clamp(76px,16vw,124px);grid-template-rows:auto minmax(0,1fr)}
+ header{grid-column:1/-1}
+ .controls{grid-template-columns:minmax(0,1fr);align-content:center}
+}
+`;
   }
 
   function page(theme, csp, stylesheet, script) {
@@ -153,12 +209,12 @@ button:disabled{opacity:.55;cursor:default}button:focus-visible,canvas:focus-vis
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <title>${theme.title}</title>${stylesheet}</head>
-<body><main><p class="kicker">Kiro Generated Game</p><h1>${theme.title}</h1>
-<p>Tap the track, use Jump, or press Space to clear obstacles.</p>
-<p class="hud">Score: <span id="score">0</span></p>
-<canvas id="track" width="600" height="340" tabindex="0" aria-label="Runner track"></canvas>
+<body><main><header><div><p class="kicker">Kiro practice</p><h1>${theme.title}</h1></div>
+<div class="hud"><div><small>Score</small><output id="score">0</output></div><div><small>Best</small><output id="best">0</output></div></div></header>
+<div class="stage"><canvas id="track" width="600" height="340" tabindex="0" aria-label="Runner track; tap or press Space to jump"></canvas>
+<p id="status" role="status">Press Start to play.</p></div>
 <div class="controls"><button id="restart">Start</button><button id="jump" disabled>Jump</button><button id="pause" disabled>Pause</button></div>
-<p id="status" role="status">Press Start to play.</p></main>${script}</body></html>`;
+</main>${script}</body></html>`;
   }
 
   const basePolicy = "default-src 'none'; base-uri 'none'; object-src 'none'; connect-src 'none'; form-action 'none'";
