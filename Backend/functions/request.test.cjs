@@ -76,3 +76,12 @@ test('profile mutation fields are allowlisted and identity is server controlled'
 test('direct message routes constrain payloads and reject injected sender identity',()=>{const base={userId:'peer',operationId:'op',type:'text',text:'hello'};assert.deepEqual(parseRequest(req(base),'dm-send'),base);reject(()=>parseRequest(req({...base,senderUid:'other'}),'dm-send'),400);reject(()=>parseRequest(req({...base,gameId:'sudoku'}),'dm-send'),400);reject(()=>parseRequest(req({...base,type:'game_card'}),'dm-send'),400);assert.deepEqual(parseRequest(req({userId:'peer',operationId:'share',type:'game_card',gameId:'sudoku'}),'dm-send').gameId,'sudoku');assert.deepEqual(parseRequest(req({userId:'peer',direction:'latest'}),'dm-list').direction,'latest');reject(()=>parseRequest(req({userId:'peer',direction:'after'}),'dm-list'),400);reject(()=>parseRequest(req({userId:'peer',direction:'latest',cursor:'x'}),'dm-list'),400);assert.equal(quotaScope('dm-list'),'read');});
 
 test('call API accepts only server-recognized fields and explicit call answer',()=>{const start={userId:'peer',operationId:'op',type:'video'};assert.deepEqual(parseRequest(req(start),'call-start'),start);reject(()=>parseRequest(req({...start,room:'custom'}),'call-start'),400);reject(()=>parseRequest(req({userId:'peer',callId:'id'}),'call-answer'),400);assert.equal(quotaScope('call-current'),'callstatus');});
+
+test('catalog launch version is optional for legacy clients and creator games, but remains validated when present',()=>{
+ const req=body=>({get:()=> 'application/json',body});
+ const gameId='mog-'+ 'f'.repeat(64);
+ assert.deepEqual(parseRequest(req({gameId}),'catalog-detail'),{gameId});
+ assert.deepEqual(parseRequest(req({gameId:'chess',knownVersionId:'1'}),'catalog-detail'),{gameId:'chess',knownVersionId:'1'});
+ assert.throws(()=>parseRequest(req({gameId,knownVersionId:'../other'}),'catalog-detail'),{status:400});
+ assert.throws(()=>parseRequest(req({knownVersionId:'1'}),'catalog-detail'),{status:400});
+});

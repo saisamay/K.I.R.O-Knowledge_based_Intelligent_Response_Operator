@@ -44,7 +44,7 @@ function parseRequest(req,path){
  for(const key of Object.keys(body))if(!Object.hasOwn(fields,key)||!fields[key](body[key]))deny('Invalid request fields');
  const isConversation=Object.hasOwn(fields,'groupId')&&Object.hasOwn(fields,'userId');
  if(isConversation&&(Number(Object.hasOwn(body,'groupId'))+Number(Object.hasOwn(body,'userId'))!==1))deny('Choose one conversation');
- for(const key of Object.keys(fields))if(!optional.has(key)&&!(path==='profile-edit'&&key==='username')&&!(path==='catalog-page'&&key==='ownerUid')&&!(path==='mog-build'&&key==='projectId')&&!(path==='mog-submit'&&key==='coverJpeg')&&!(path==='dm-send'&&['text','gameId'].includes(key))&&!(isConversation&&key==='userId')&&!Object.hasOwn(body,key))deny('Missing request fields');
+ for(const key of Object.keys(fields))if(!optional.has(key)&&!(path==='profile-edit'&&key==='username')&&!(path==='catalog-page'&&key==='ownerUid')&&!(path==='catalog-detail'&&key==='knownVersionId')&&!(path==='mog-build'&&key==='projectId')&&!(path==='mog-submit'&&key==='coverJpeg')&&!(path==='dm-send'&&['text','gameId'].includes(key))&&!(isConversation&&key==='userId')&&!Object.hasOwn(body,key))deny('Missing request fields');
  if(path==='call-answer'&&!Object.hasOwn(body,'accept'))deny('Missing call decision');
  if(path==='dm-list'&&((body.direction==='latest')===Object.hasOwn(body,'cursor')))deny('Invalid message page');
  if(path==='dm-send'&&((body.type==='text')!==Object.hasOwn(body,'text')||(body.type==='game_card')!==Object.hasOwn(body,'gameId')))deny('Invalid message payload');
