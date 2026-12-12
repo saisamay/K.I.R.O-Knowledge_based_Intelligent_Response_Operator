@@ -27,7 +27,7 @@ function createMog(db,economy,{clock=Date.now,env=process.env,provider=generate,
  const categories=Object.freeze({arcade:'Arcade',puzzle:'Puzzle',strategy:'Strategy',hidden:'Hidden Object',numbers:'Numbers',word:'Word'});
  const publicOp=o=>({status:o.status,projectId:o.projectId,version:o.version,cost:o.cost,operationId:o.operationId,provider:o.provider,expiresAt:o.expiresAt,providerAttempts:o.providerAttempts||1,...(o.actualModel?{model:o.actualModel}:{}),...(o.providerHttpStatus?{providerHttpStatus:o.providerHttpStatus}:{}),...(o.failure?{failure:o.failure}:{})});
  const publicSubmission=s=>({id:s.id,gameId:s.gameId,projectId:s.projectId,version:s.version,title:s.title,description:s.description||'AI-created game',categoryId:s.categoryId||'arcade',status:s.status,submittedAt:s.submittedAt,reviewedAt:s.reviewedAt??null,feedback:s.feedback??null,publishedId:s.publishedId??null});
- const publicPublication=p=>({id:p.id,title:p.title,description:p.description||'AI-created game',categoryId:p.categoryId||'arcade',creatorName:p.creatorName,ownerUid:p.ownerUid,version:p.version,publishedAt:p.publishedAt});
+ const publicPublication=p=>({id:p.id,gameId:p.gameId,title:p.title,description:p.description||'AI-created game',categoryId:p.categoryId||'arcade',creatorName:p.creatorName,ownerUid:p.ownerUid,version:p.version,publishedAt:p.publishedAt});
  const byNewest=(a,b)=>(b.submittedAt||b.publishedAt||0)-(a.submittedAt||a.publishedAt||0);
  // Global private-creation switch; authenticated active accounts only. Publication is separately gated.
  const generationEnabled=()=>env.MOG_SOURCE_PILOT_ENABLED==='1';

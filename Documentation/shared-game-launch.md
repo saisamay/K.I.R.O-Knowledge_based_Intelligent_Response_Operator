@@ -1,0 +1,20 @@
+# Shared launch: first staging increment
+
+Inspiration: Meta's [video delivery overview](https://engineering.fb.com/2024/12/10/video-engineering/inside-facebooks-video-delivery-system/) describes prefetching video feed data independently of the visible surface. Kiro uses a smaller, bounded version of that idea; it does not download the whole catalog or start games as the user scrolls.
+
+## Launch audit
+
+| Entry | Previous route | Route with this change |
+| --- | --- | --- |
+| Home, vertical feed, Discover, Saved, profile | `launch(game)` with separate bundled/creator preparation | Same entry function; canonical games are checked before Start. Home and vertical feed may warm one visible title after it settles. |
+| Chat and external shares | Catalog lookup before opening the player, plus a second lookup in the player | Open the player promptly, resolve the game by ID in the launch flow, and return to the existing screen. External links fall back to Home. |
+| Kiro Originals | Packaged source; separate Android practice and verified sandbox runtime | Same instruction loading layout; the packaged download starts before Start, isolation remains unchanged. |
+| Published MOG | Source looked up after Start, or before opening the preview from Studio | Canonical launch from Studio and Community. Load the approved version under the instructions. |
+| Private MOG draft | Download before entering isolated preview | Load under the shared instructions, with no public cache or rewards. |
+| Retry and wallet | Several paths; old offline arcade via its standalone page | Share entry/error retry for normal catalog Play; the legacy offline arcade and legacy challenge-specific screens retain their behavior in this increment. |
+
+Publication is rechecked at each Play. The source cache keys on the game, active version, and publication ID, is limited to six in-memory entries, and is cleared on account reset. Data Saver and very slow connections skip background warmup; deliberate Play still works. No untrusted code runs or receives app credentials before Start. Verified game starts and finishes still use the existing server replay and coin ledger. No score field from HTML is an authority for coin payouts.
+
+## Acceptance remaining
+
+This increment does not unify the native isolated gameplay controls or all result layouts. Browser and handset tests are separate: confirm full-screen play, results and retry for all catalog titles and future creator games on Samsung before calling the shared player complete. A legacy game without a verifiable result may show only an in-game score; do not infer a verified score from the close event. Measure launch on the actual handset with cold and warm caches before making any speed claim.

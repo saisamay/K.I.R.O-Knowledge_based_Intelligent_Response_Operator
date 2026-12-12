@@ -37,7 +37,7 @@ const games = globalThis.ARC_GAMES_V2.map(game => ({
 }));
 const community = {
   id:'community-check', title:'Community Check', description:'Isolated game fixture', genre:'Puzzle',
-  categoryId:'puzzle', ownerUid:'creator', creatorUsername:'fixture', source:'creator', runtimeEntry:'isolated-mog:'+'a'.repeat(64)
+  categoryId:'puzzle', ownerUid:'creator', creatorUsername:'fixture', source:'creator', activeVersionId:'1', runtimeEntry:'isolated-mog:'+'a'.repeat(64)
 };
 const catalog = [...games, community];
 const isolatedSource = '<!doctype html><button id="counter">0</button><script>counter.onclick=()=>counter.textContent=1</script>';
@@ -442,6 +442,9 @@ async function run() {
       assert.equal(await player.isVisible(),true);
       await page.evaluate(id=>window.KiroMogPreviewReturned(id,'failed'),request.requestId);
       await tap(player,'Retry game');
+      await player.getByRole('heading',{name:'How to play',exact:true}).waitFor();
+      assert.equal(await page.evaluate(()=>window.previewPackets.length),1,'retry must not run creator code before Start');
+      await tap(player,'Start');
       await page.waitForFunction(()=>window.previewPackets.length===2);
       await page.evaluate(()=>{
         const id=window.previewPackets[1].requestId;
