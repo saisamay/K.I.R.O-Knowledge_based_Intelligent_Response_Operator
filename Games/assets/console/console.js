@@ -31,6 +31,7 @@
 
     let state = 'idle';
     let engine = null;
+    let stageSizeObserver = null;
     let destroyed = false;
     let completed = false;
     let runToken = 0;
@@ -370,6 +371,8 @@
         persist();
       }
       destroyed = true;
+      stageSizeObserver?.disconnect();
+      stageSizeObserver = null;
       runToken++;
       clearTimeout(statusTimer);
       clearTimeout(startTimer);
@@ -422,6 +425,20 @@
 
       el.body = R.el('div', 'kc-body');
       el.stage = R.el('div', 'kc-stage');
+      // WebView container units sometimes reflect a smaller viewport than
+      // the visible stage after the Android system bars change.
+      if (typeof root.ResizeObserver === 'function') {
+        const stage = el.stage;
+        stageSizeObserver = new root.ResizeObserver(() => {
+          const height = stage.clientHeight;
+          const width = stage.clientWidth;
+          if (height > 0 && width > 0) {
+            stage.style.setProperty('--kiro-stage-px', height + 'px');
+            stage.toggleAttribute('data-kiro-tall', height >= width);
+          }
+        });
+        stageSizeObserver.observe(stage);
+      }
       el.loading = R.el('div', 'kc-loading');
       el.loading.append(R.el('span', 'kc-spinner'), R.el('p', '', 'Preparing game…'));
       el.loading.hidden = true;

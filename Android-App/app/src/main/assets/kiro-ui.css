@@ -376,6 +376,50 @@ button.kiro-icon-button { display:inline-grid; place-items:center; width:var(--t
   #game-dialog[data-phase="playing"] .wc-bonus { grid-area:4/3; }
   #game-dialog[data-phase="playing"] .wc-win { grid-area:5/2/6/4; }
 }
+/* Portrait uses the width for the playfield, not for gutters around a small
+   board. Reserve vertical room for the game-specific controls and keep the
+   original aspect ratio when the safe stage is shorter than the board. */
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] > .ch {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"turn" "board" "top" "actions" "history";
+  grid-template-rows:auto auto auto auto auto;
+  justify-items:center; align-content:space-evenly;
+  padding:0; gap:4px; box-shadow:none;
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-side { display:contents; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-status { grid-area:turn; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-top { grid-area:top; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-actions { grid-area:actions; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-history { grid-area:history; max-height:30px; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch :is(.ch-status,.ch-top,.ch-actions,.ch-history) {
+  width:calc(100% - 16px); max-width:560px;
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-board-wrap {
+  grid-area:board; width:min(100%,max(148px,calc(var(--kiro-stage-px,100cqh) - 126px)));
+  padding:0; border:0; border-radius:0; box-shadow:none;
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ch-board { border:0; border-radius:0; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] > .tf {
+  grid-template-columns:minmax(0,1fr); padding-inline:3px;
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .tf-board {
+  grid-area:2/1;
+  width:min(100%,max(126px,calc(var(--kiro-stage-px,100cqh) - 133px)));
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] > .ho { grid-template-columns:minmax(0,1fr); }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ho-viewport {
+  width:min(100%,max(130px,calc((var(--kiro-stage-px,100cqh) - 202px) * .8)));
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] > .wc { grid-template-columns:minmax(0,1fr); }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .wc-words {
+  max-height:68px; overflow:auto; overscroll-behavior:contain; padding-block:1px;
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .wc-wheel {
+  width:min(100%,max(134px,calc(var(--kiro-stage-px,100cqh) - 286px)));
+}
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .tf-side { display:contents; }
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .ho > *,
+#game-dialog[data-phase="playing"] .kc-stage[data-kiro-tall] .wc > * { grid-area:auto; }
 /* KIRO-011: deterministic local artwork; never presented as a gameplay screenshot. */
 .kiro-generated-cover { display:grid; place-content:center; justify-items:center; gap:8px; min-width:0; overflow:hidden; color:#fff; background:repeating-linear-gradient(135deg,transparent 0 20px,#ffffff0a 20px 21px),linear-gradient(145deg,var(--cover-tone),#15151e); }
 .kiro-cover-initial { font-size:clamp(26px,12vw,84px); font-weight:800; letter-spacing:-.06em; line-height:1; }

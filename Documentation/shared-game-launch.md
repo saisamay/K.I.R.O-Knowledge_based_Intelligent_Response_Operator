@@ -24,3 +24,7 @@ This increment does not unify the native isolated gameplay controls or all resul
 On a physical Samsung with build `3071e4c`, all 19 visible titles reached gameplay and responded to input. The 15 bundled games had a 0.817 s median from Play to playable (excluding the wait before pressing Start), in one pass. Both legacy creator titles reused their source on a second Play with zero new source requests; the catalog rechecked publication both times. This was a launch and first-input pass, not a full reward completion for every title.
 
 The follow-up layout patch checks that Chess, Hidden Objects, 2048 and Word Connect fill the stage width with undistorted fields. The packaged browser suite passed at 390×844, 320×568 and 840×390. Tight viewports allow vertical scrolling where needed to keep controls reachable.
+
+### Playfield sizing
+
+Full-screen means that the board or playfield, not merely the artwork behind it, uses the available space without stretching or obscuring controls. A Samsung WebView reported a landscape media query with a portrait stage. The shared console now measures the stage and the four affected titles use those dimensions instead. In a live device style preview, Chess grew from about 185 to 410 CSS pixels in a 411-pixel stage. Chess, 2048, Hidden Objects and Word Connect accepted an input with the larger layouts. Classroom-small viewports may still need to scroll secondary controls; the board keeps its aspect ratio. The automated layout check now tests the playfield width as well as the artwork.

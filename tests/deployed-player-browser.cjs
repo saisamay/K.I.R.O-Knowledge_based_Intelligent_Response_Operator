@@ -315,6 +315,12 @@ async function run() {
         assert.ok(frame.stageHeight>=100 && frame.controlsBottom<=frame.viewport[1]+2, 'game controls clipped: '+JSON.stringify(frame));
         assert.ok(frame.minControlHeight>=44, 'game controls below touch target: '+JSON.stringify(frame));
         if (process.env.KIRO_GAME_SURFACE_CHECK === '1' && ['chess','hidden-objects','2048','word-connect'].includes(id)) {
+          // Wait for the real stage size, not just the background dimensions.
+          await board.evaluate(stage=>new Promise(resolve=>{
+            if(stage.style.getPropertyValue('--kiro-stage-px'))return resolve();
+            const observer=new ResizeObserver(()=>{observer.disconnect();requestAnimationFrame(resolve);});
+            observer.observe(stage);
+          }));
           const measured=await board.evaluate((stage,id)=>{
             const sel={chess:'.ch-board','hidden-objects':'.ho-viewport','2048':'.tf-board','word-connect':'.wc-wheel'}[id];
             const rect=e=>{const b=e.getBoundingClientRect();return [b.x,b.y,b.width,b.height].map(Math.round)};
@@ -328,6 +334,10 @@ async function run() {
           const [, , w,h]=measured.field;
           const ratio=id==='hidden-objects' ? .8 : 1;
           assert.ok(Math.abs(w/h-ratio)<.015, 'playfield distorted: '+JSON.stringify(measured));
+          if(frame.viewport[1]>frame.viewport[0]&&measured.stage[3]>=measured.stage[2]+140){
+            if(id==='chess'||id==='2048')assert.ok(w>=measured.stage[2]-.025*measured.stage[2],'board is narrow despite room: '+JSON.stringify(measured));
+            else assert.ok(w>=measured.stage[2]*.82,'playfield is too small for the available screen: '+JSON.stringify(measured));
+          }
           if(id==='hidden-objects'&&frame.viewport[0]>frame.viewport[1]){
             assert.ok(measured.verticalOverflow<=8, 'short landscape clipped the Hidden Objects scene');
           }
